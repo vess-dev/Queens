@@ -1,0 +1,100 @@
+[
+  {
+    "N": 5,
+    "level": 0,
+    "seedHi": 4242,
+    "seedLo": 1000003,
+    "fp": "6d4c6065"
+  },
+  {
+    "N": 6,
+    "level": 1,
+    "seedHi": 4243,
+    "seedLo": 2000006,
+    "fp": "d2f680a4"
+  },
+  {
+    "N": 7,
+    "level": 2,
+    "seedHi": 4244,
+    "seedLo": 3000009,
+    "fp": "ee0f9e9d"
+  },
+  {
+    "N": 8,
+    "level": 3,
+    "seedHi": 4245,
+    "seedLo": 4000012,
+    "fp": "83be920b"
+  },
+  {
+    "N": 9,
+    "level": 1,
+    "seedHi": 4246,
+    "seedLo": 5000015,
+    "fp": "2ffe7db2"
+  },
+  {
+    "N": 10,
+    "level": 2,
+    "seedHi": 4247,
+    "seedLo": 6000018,
+    "fp": "4d6d2aca"
+  },
+  {
+    "N": 12,
+    "level": 3,
+    "seedHi": 4248,
+    "seedLo": 7000021,
+    "fp": "8602e65f"
+  },
+  {
+    "N": 14,
+    "level": 0,
+    "seedHi": 4249,
+    "seedLo": 8000024,
+    "fp": "7c94c688"
+  },
+  {
+    "N": 21,
+    "level": 0,
+    "seedHi": 4250,
+    "seedLo": 9000027,
+    "fp": "95cc4340"
+  },
+  {
+    "N": 24,
+    "level": 1,
+    "seedHi": 4251,
+    "seedLo": 10000030,
+    "fp": "516618bb"
+  },
+  {
+    "N": 30,
+    "level": 2,
+    "seedHi": 4252,
+    "seedLo": 11000033,
+    "fp": "e6d2be49"
+  },
+  {
+    "N": 40,
+    "level": 3,
+    "seedHi": 4253,
+    "seedLo": 12000036,
+    "fp": "6f4c4456"
+  },
+  {
+    "N": 64,
+    "level": 1,
+    "seedHi": 4254,
+    "seedLo": 13000039,
+    "fp": "d70aabbf"
+  },
+  {
+    "N": 100,
+    "level": 2,
+    "seedHi": 4255,
+    "seedLo": 14000042,
+    "fp": "b3514932"
+  }
+]

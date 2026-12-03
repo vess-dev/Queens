@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coronet — a queens logic puzzle</title>
+<meta name="description" content="Place one queen in every row, column and colour region so that no two touch. Any board from 4×4 to 100×100, four difficulties, every puzzle solvable by pure logic, shareable puzzle codes.">
+<meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171512" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Coronet — a queens logic puzzle">
+<meta property="og:description" content="One queen per row, column and colour. None may touch. Unlimited puzzles, any size, four difficulties.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+<script>
+  // Apply a saved theme before first paint so the page doesn't flash.
+  (function () {
+    try {
+      var s = JSON.parse(localStorage.getItem('coronet.settings') || '{}');
+      if (s.theme === 'light' || s.theme === 'dark') document.documentElement.dataset.theme = s.theme;
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-crown" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 2.6a1.9 1.9 0 0 1 1 3.5l2.9 4.7 3.4-2.6a1.8 1.8 0 1 1 1.5.9l-1.7 6.6H4.9L3.2 9.1a1.8 1.8 0 1 1 1.5-.9l3.4 2.6L11 6.1a1.9 1.9 0 0 1 1-3.5zM5.3 17.3h13.4a1 1 0 0 1 1 1v1.4a1 1 0 0 1-1 1H5.3a1 1 0 0 1-1-1v-1.4a1 1 0 0 1 1-1z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9.5 18h5"/><path d="M10.5 21h3"/><path d="M12 3a6 6 0 0 0-4 10.5c.7.7 1.2 1.5 1.3 2.5h5.4c.1-1 .6-1.8 1.3-2.5A6 6 0 0 0 12 3z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.5"/><path d="M6.5 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3 3 18 18"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8.5 5v14"/><path d="M15.5 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9"/><path d="M19 7h1"/><circle cx="16" cy="7" r="2.5"/><path d="M4 17h1"/><path d="M11 17h9"/><circle cx="8" cy="17" r="2.5"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><path d="M5 20v-9"/><path d="M12 20V4"/><path d="M19 20v-6"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8"/><path d="M12 16.8v.2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.500 4H15"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M5 13v5.500A2.500 2.500 0 0 0 7.500 21h9a2.500 2.500 0 0 0 2.500-2.500V13"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12"/><path d="M18 6 6 18"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5.500" r="2"/><circle cx="6" cy="18.500" r="2"/><circle cx="18" cy="7.500" r="2"/><path d="M6 7.500v9"/><path d="M18 9.500c0 5-12 2.500-12 7"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.500"/><path d="M4 10h16"/><path d="M9 3v4"/><path d="M15 3v4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.500"/><path d="M9 9v.01"/><path d="M15 15v.01"/><path d="M15 9v.01"/><path d="M9 15v.01"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-line" viewBox="0 0 24 24"><path d="M4 12h16"/><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7.500V12l3 2"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5.500A1.500 1.500 0 0 1 5.500 4H9"/><path d="M15 4h3.500A1.500 1.500 0 0 1 20 5.500V9"/><path d="M20 15v3.500a1.500 1.500 0 0 1-1.500 1.500H15"/><path d="M9 20H5.500A1.500 1.500 0 0 1 4 18.500V15"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <header class="masthead">
+    <a class="brand" href="./" aria-label="Coronet home">
+      <span class="brand-mark"><svg viewBox="0 0 24 24"><use href="#i-crown"/></svg></span>
+      <span class="brand-name">Coronet</span>
+    </a>
+    <nav class="masthead-actions" aria-label="Game menu">
+      <button class="btn btn-quiet" id="btn-daily" type="button" title="Daily puzzles (D)">
+        <svg class="icon"><use href="#i-calendar"/></svg><span>Daily</span><span class="dot" id="daily-dot" hidden></span>
+      </button>
+      <button class="icon-btn" id="btn-help" type="button" aria-label="How to play" title="How to play (?)"><svg class="icon"><use href="#i-help"/></svg></button>
+      <button class="icon-btn" id="btn-stats" type="button" aria-label="Statistics" title="Statistics"><svg class="icon"><use href="#i-stats"/></svg></button>
+      <button class="icon-btn" id="btn-settings" type="button" aria-label="Settings" title="Settings"><svg class="icon"><use href="#i-settings"/></svg></button>
+    </nav>
+  </header>
+
+  <main class="stage" id="stage">
+    <section class="board-col" aria-label="Puzzle">
+      <div class="hud">
+        <button class="puzzle-chip" id="btn-puzzle" type="button" title="Choose a puzzle (N)">
+          <span class="puzzle-chip-size" id="hud-size">8×8</span>
+          <span class="puzzle-chip-level" id="hud-level">Medium</span>
+          <span class="puzzle-chip-tag" id="hud-tag" hidden>Daily</span>
+          <svg class="icon chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
+        </button>
+        <div class="hud-right">
+          <span class="queen-count" id="queen-count" title="Queens placed"><svg viewBox="0 0 24 24"><use href="#i-crown"/></svg><span id="queen-count-text">0/8</span></span>
+          <div class="clock" id="clock">
+            <button class="clock-face" id="btn-clock" type="button" aria-label="Hide timer" title="Show or hide the timer (T)">
+              <svg class="icon" id="clock-eye"><use href="#i-eye"/></svg>
+              <span class="clock-time" id="clock-time" aria-live="off">0:00</span>
+            </button>
+            <button class="icon-btn icon-btn-sm" id="btn-pause" type="button" aria-label="Pause" title="Pause (P)"><svg class="icon" id="pause-icon"><use href="#i-pause"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="board-wrap" id="board-wrap">
+      <!-- Column letters and row numbers. They follow the board as it zooms and scrolls. -->
+      <div class="axis axis-cols" id="axis-cols" aria-hidden="true"><div class="axis-run" id="axis-cols-run"></div></div>
+      <div class="axis axis-rows" id="axis-rows" aria-hidden="true"><div class="axis-run" id="axis-rows-run"></div></div>
+      <div class="board-frame" id="board-frame">
+        <div class="board-clip">
+          <!-- Big boards are drawn here: a window that stays put, showing only as much of the board as is in view. -->
+          <canvas class="board-canvas" id="board-canvas" aria-hidden="true" hidden></canvas>
+          <!-- A big board is larger than its frame: the view scrolls over it. -->
+          <div class="board-view" id="board-view" tabindex="-1">
+            <div class="board-zoom" id="board-zoom">
+              <div class="board" id="board" role="grid" aria-label="Puzzle board" aria-describedby="board-help"></div>
+              <svg class="board-lines" id="board-lines" aria-hidden="true"></svg>
+              <svg class="board-lines" id="board-marks" aria-hidden="true"></svg>
+            </div>
+          </div>
+        </div>
+        <div class="veil" id="veil" hidden>
+          <div class="veil-card">
+            <svg class="veil-mark" viewBox="0 0 24 24"><use href="#i-crown"/></svg>
+            <p class="veil-title" id="veil-title">Paused</p>
+            <p class="veil-sub" id="veil-sub">The board is hidden while the clock is stopped.</p>
+            <button class="btn btn-primary" id="btn-resume" type="button"><svg class="icon"><use href="#i-play"/></svg><span>Resume</span></button>
+          </div>
+        </div>
+        <div class="loading" id="loading" hidden>
+          <div class="loading-card">
+            <svg class="loading-mark" viewBox="0 0 24 24"><use href="#i-crown"/></svg>
+            <p id="loading-text">Composing a puzzle…</p>
+            <button class="btn btn-quiet btn-sm" id="btn-cancel-gen" type="button" hidden>Cancel</button>
+          </div>
+        </div>
+        <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+      </div>
+      </div>
+      <div class="zoombar" id="zoombar" hidden>
+        <button class="icon-btn icon-btn-sm" id="btn-zoom-out" type="button" aria-label="Zoom out" title="Zoom out (−)"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <input class="zoom-range" id="zoom-range" type="range" min="0" max="1" step="1" value="0" aria-label="Zoom">
+        <button class="icon-btn icon-btn-sm" id="btn-zoom-in" type="button" aria-label="Zoom in" title="Zoom in (+)"><svg class="icon"><use href="#i-plus"/></svg></button>
+        <button class="btn btn-quiet btn-sm" id="btn-zoom-fit" type="button" title="Show the whole board (0)"><svg class="icon"><use href="#i-fit"/></svg><span>Whole board</span></button>
+      </div>
+      <p class="sr-only" id="board-help">Arrow keys move. Space cycles a cell between empty, crossed out and queen. X crosses out, Q places a queen, Backspace clears. Columns are lettered and rows numbered, so C4 is the third cell of the fourth row. On a big board, plus and minus zoom and zero shows the whole board.</p>
+    </section>
+
+    <aside class="side" aria-label="Controls">
+      <div class="toolbar" role="toolbar" aria-label="Board tools">
+        <div class="tool-row">
+          <div class="tool-group">
+            <button class="tool" id="btn-undo" type="button" title="Undo (Z)"><svg class="icon"><use href="#i-undo"/></svg><span>Undo</span></button>
+            <button class="tool" id="btn-redo" type="button" title="Redo (Y)"><svg class="icon"><use href="#i-redo"/></svg><span>Redo</span></button>
+            <button class="tool" id="btn-restart" type="button" title="Clear the board (R)"><svg class="icon"><use href="#i-restart"/></svg><span>Clear</span></button>
+          </div>
+          <div class="tool-group">
+            <button class="tool" id="btn-check" type="button" title="Check my marks (C)"><svg class="icon"><use href="#i-check"/></svg><span>Check</span></button>
+            <button class="tool tool-accent" id="btn-hint" type="button" title="Explain the next step (H)"><svg class="icon"><use href="#i-hint"/></svg><span>Hint</span></button>
+          </div>
+        </div>
+        <div class="mode-row">
+          <button class="mode" id="btn-autox" type="button" aria-pressed="true" title="Cross out the cells each queen attacks (A)"><svg class="icon mode-crown" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-crown"/></svg><span class="mode-name">Auto ✕</span><span class="mode-state" aria-hidden="true">On</span></button>
+          <button class="mode" id="btn-whatif" type="button" aria-pressed="false" title="Try an idea without committing to it (W)"><svg class="icon"><use href="#i-branch"/></svg><span class="mode-name">What-if</span><span class="mode-state" aria-hidden="true">Off</span></button>
+          <button class="mode mode-wide" id="btn-dirlock" type="button" aria-pressed="true" title="Keep a drag to the row or column it starts along (L)"><svg class="icon"><use href="#i-line"/></svg><span class="mode-name">Direction lock</span><span class="mode-state" aria-hidden="true">On</span></button>
+        </div>
+      </div>
+
+      <div class="note" id="note" role="status" aria-live="polite">
+        <div class="note-body" id="note-body"></div>
+        <div class="note-actions" id="note-actions"></div>
+      </div>
+
+      <section class="history" id="history" aria-labelledby="history-title">
+        <div class="history-head">
+          <h2 class="history-title" id="history-title"><svg class="icon"><use href="#i-history"/></svg><span>History</span></h2>
+          <span class="history-count" id="history-count"></span>
+        </div>
+        <ol class="history-list" id="history-list"></ol>
+        <p class="history-hint" id="history-hint">Every move is listed here. Press one to take the board back to it.</p>
+      </section>
+
+      <div class="side-foot">
+        <button class="btn btn-primary btn-wide" id="btn-new" type="button"><svg class="icon"><use href="#i-dice"/></svg><span>New puzzle</span></button>
+        <div class="codebar">
+          <span class="codebar-label">Puzzle code</span>
+          <code class="codebar-code" id="code-text">············</code>
+          <button class="icon-btn icon-btn-sm" id="btn-copy-code" type="button" aria-label="Copy puzzle code" title="Copy puzzle code"><svg class="icon"><use href="#i-copy"/></svg></button>
+          <button class="icon-btn icon-btn-sm" id="btn-copy-link" type="button" aria-label="Copy link to this puzzle" title="Copy link to this puzzle"><svg class="icon"><use href="#i-link"/></svg></button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="colophon">
+    <p>One queen in every row, column and colour. No two may touch, not even at a corner.</p>
+    <p class="colophon-small">Every puzzle has exactly one solution and never needs a guess.</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- New puzzle -->
+<dialog class="sheet" id="dlg-new" aria-labelledby="dlg-new-title">
+  <form method="dialog" class="sheet-inner">
+    <header class="sheet-head">
+      <h2 id="dlg-new-title">New puzzle</h2>
+      <button class="icon-btn" value="cancel" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+
+    <section class="field">
+      <h3 class="field-label">Board size</h3>
+      <div class="chips" id="size-chips" role="radiogroup" aria-label="Board size"></div>
+      <div class="custom-size" id="custom-size" hidden>
+        <button class="icon-btn" type="button" id="size-minus" aria-label="Smaller"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <label class="custom-size-field"><input id="size-input" type="number" inputmode="numeric" min="4" max="100" step="1" value="15" aria-label="Custom board size"><span class="custom-size-times">× <span id="size-echo">15</span></span></label>
+        <button class="icon-btn" type="button" id="size-plus" aria-label="Larger"><svg class="icon"><use href="#i-plus"/></svg></button>
+        <p class="field-hint" id="size-hint">Any size from 4 to 100.</p>
+      </div>
+    </section>
+
+    <section class="field">
+      <h3 class="field-label">Difficulty</h3>
+      <div class="levels" id="level-list" role="radiogroup" aria-label="Difficulty"></div>
+    </section>
+
+    <div class="sheet-actions">
+      <button class="btn btn-primary btn-wide" type="button" id="btn-play"><svg class="icon"><use href="#i-dice"/></svg><span>Play a new <span id="play-desc">8×8 Medium</span></span></button>
+    </div>
+
+    <section class="field field-split">
+      <div class="daily-card" id="daily-card">
+        <div>
+          <h3 class="field-label">Today’s daily</h3>
+          <p class="daily-desc" id="daily-desc">—</p>
+        </div>
+        <div class="daily-card-actions">
+          <button class="btn btn-quiet btn-sm" type="button" id="btn-open-cal"><svg class="icon"><use href="#i-calendar"/></svg><span>Earlier days</span></button>
+          <button class="btn btn-secondary" type="button" id="btn-play-daily">Play</button>
+        </div>
+      </div>
+      <div class="code-entry">
+        <h3 class="field-label"><label for="code-input">Have a puzzle code?</label></h3>
+        <div class="code-entry-row">
+          <input id="code-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste a code or link" maxlength="300">
+          <button class="btn btn-secondary" type="button" id="btn-load-code">Load</button>
+        </div>
+        <p class="field-hint" id="code-msg" aria-live="polite"></p>
+      </div>
+    </section>
+  </form>
+</dialog>
+
+<!-- Daily calendar -->
+<dialog class="sheet sheet-narrow" id="dlg-daily" aria-labelledby="dlg-daily-title">
+  <form method="dialog" class="sheet-inner">
+    <header class="sheet-head">
+      <h2 id="dlg-daily-title">Daily puzzles</h2>
+      <button class="icon-btn" value="cancel" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <p class="cal-streak" id="cal-streak"></p>
+    <div class="cal-nav">
+      <button class="icon-btn" type="button" id="cal-prev" aria-label="Previous month"><svg class="icon"><use href="#i-prev"/></svg></button>
+      <h3 class="cal-month" id="cal-month" aria-live="polite"></h3>
+      <button class="btn btn-quiet btn-sm" type="button" id="cal-today">Today</button>
+      <button class="icon-btn" type="button" id="cal-next" aria-label="Next month"><svg class="icon"><use href="#i-next"/></svg></button>
+    </div>
+    <div class="cal-grid cal-dow" id="cal-dow" aria-hidden="true"></div>
+    <div class="cal-grid" id="cal-days" role="group" aria-label="Days"></div>
+    <div class="cal-detail" id="cal-detail">
+      <div class="cal-detail-text">
+        <p class="cal-detail-date" id="cal-detail-date"></p>
+        <p class="cal-detail-desc" id="cal-detail-desc" aria-live="polite"></p>
+      </div>
+      <div class="cal-detail-actions" id="cal-detail-actions"></div>
+    </div>
+    <p class="field-hint">One board a day, the same for everyone. It grows through the week: Monday’s is the gentlest, Sunday’s the biggest. Only today’s counts towards your streak.</p>
+  </form>
+</dialog>
+
+<!-- How to play -->
+<dialog class="sheet" id="dlg-help" aria-labelledby="dlg-help-title">
+  <form method="dialog" class="sheet-inner">
+    <header class="sheet-head">
+      <h2 id="dlg-help-title">How to play</h2>
+      <button class="icon-btn" value="cancel" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="help-rules">
+      <div class="help-demo" id="help-demo" aria-hidden="true"></div>
+      <ol class="rules">
+        <li><strong>One queen per row</strong> and <strong>one per column</strong>.</li>
+        <li><strong>One queen per colour region.</strong></li>
+        <li><strong>Queens never touch</strong>, not even diagonally.</li>
+      </ol>
+    </div>
+    <p class="help-lead">Every puzzle has exactly one solution, and you can always reach it by reasoning. If you feel forced to guess, there is a deduction you haven’t spotted yet. Ask for a hint and it will show you which.</p>
+
+    <h3 class="help-h">Controls</h3>
+    <dl class="keys">
+      <div><dt>Click or tap</dt><dd>Cycle a cell: empty → ✕ → queen → empty</dd></div>
+      <div><dt>Drag</dt><dd>Paint ✕ along a row or column. Start on a ✕ to erase instead. Switch direction lock off to paint wherever the pointer goes</dd></div>
+      <div><dt>Right-click or long-press</dt><dd>Place or remove a queen directly</dd></div>
+      <div><dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>Move the cursor</dd></div>
+      <div><dt><kbd>Space</kbd></dt><dd>Cycle the cell under the cursor</dd></div>
+      <div><dt><kbd>X</kbd> <kbd>Q</kbd> <kbd>⌫</kbd></dt><dd>Cross out, queen, clear</dd></div>
+      <div><dt><kbd>Z</kbd> <kbd>Y</kbd></dt><dd>Undo, redo</dd></div>
+      <div><dt><kbd>H</kbd> <kbd>C</kbd></dt><dd>Hint, check my marks</dd></div>
+      <div><dt><kbd>A</kbd> <kbd>W</kbd> <kbd>L</kbd></dt><dd>Toggle auto ✕, what-if mode, direction lock</dd></div>
+      <div><dt><kbd>P</kbd> <kbd>T</kbd> <kbd>N</kbd> <kbd>D</kbd></dt><dd>Pause, hide timer, new puzzle, daily calendar</dd></div>
+    </dl>
+
+    <h3 class="help-h">Big boards</h3>
+    <p class="help-p">A board too big to play at a glance opens zoomed out. Press anywhere on it to zoom in there.</p>
+    <dl class="keys">
+      <div><dt>Pinch, or <kbd>Ctrl</kbd> + scroll</dt><dd>Zoom in and out</dd></div>
+      <div><dt>Two fingers, or scroll</dt><dd>Move around. One finger still marks cells</dd></div>
+      <div><dt>Right-button drag</dt><dd>Move around with a mouse. A right click that goes nowhere is still a queen. The middle button drags too</dd></div>
+      <div><dt>Drag to the edge</dt><dd>A stroke of ✕ that reaches the edge of what is showing draws the board along, so it can carry on</dd></div>
+      <div><dt><kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dt><dd>Zoom in, zoom out, whole board</dd></div>
+    </dl>
+
+    <h3 class="help-h">Difficulty</h3>
+    <p class="help-p">Difficulty is measured by the hardest piece of reasoning a puzzle needs, not by its size. A big Beginner board is longer, not trickier.</p>
+    <ul class="help-levels" id="help-levels"></ul>
+
+    <h3 class="help-h">Good to know</h3>
+    <ul class="help-list">
+      <li><strong>Auto ✕</strong> crosses out every cell a queen attacks as soon as you place her. It starts out on; purists switch it off.</li>
+      <li><strong>Direction lock</strong> keeps a drag in a straight line: it follows the row or the column you set off along, however the pointer wanders. It starts out on too.</li>
+      <li><strong>History</strong> lists every move by its cell: columns are lettered and rows numbered, so C4 is the third cell of the fourth row. Press a move to take the board back to it, or a later one to go forward again.</li>
+      <li><strong>View size</strong>, in Settings, draws the board bigger where the window has room: Small fits the board and its controls on screen together, Medium and Large let the board grow past that.</li>
+      <li><strong>What-if</strong> lets you test an idea. Marks you make are drawn hollow, and you can keep them or throw them all away.</li>
+      <li><strong>Puzzle codes</strong> hold the size, difficulty and seed. Send one to a friend and you’ll both get the same board.</li>
+      <li><strong>Daily</strong> opens a calendar. Play today’s board, pick up one you left half done, or go back to any earlier day and look at boards you’ve solved.</li>
+      <li>The board hides and the clock stops whenever you pause or switch away, so nobody gets free thinking time. Settings can stop it hiding when you only click on another window; in a tab you cannot see, the clock always waits.</li>
+    </ul>
+    <div class="sheet-actions"><button class="btn btn-primary btn-wide" value="default">Got it</button></div>
+  </form>
+</dialog>
+
+<!-- Settings -->
+<dialog class="sheet sheet-narrow" id="dlg-settings" aria-labelledby="dlg-settings-title">
+  <form method="dialog" class="sheet-inner">
+    <header class="sheet-head">
+      <h2 id="dlg-settings-title">Settings</h2>
+      <button class="icon-btn" value="cancel" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+
+    <h3 class="set-h">Playing</h3>
+    <label class="set-row"><span class="set-text"><span class="set-name">Auto ✕</span><span class="set-desc">Cross out the cells each queen attacks</span></span><input type="checkbox" class="switch" data-setting="autoX"></label>
+    <label class="set-row"><span class="set-text"><span class="set-name">Show conflicts</span><span class="set-desc">Flag queens that break a rule</span></span><input type="checkbox" class="switch" data-setting="conflicts"></label>
+    <div class="set-row"><span class="set-text"><span class="set-name">First click places</span><span class="set-desc">The order a cell cycles in</span></span>
+      <span class="seg" role="radiogroup" aria-label="First click places">
+        <label><input type="radio" name="firstClick" value="x" data-setting-radio="firstClick"><span>✕</span></label>
+        <label><input type="radio" name="firstClick" value="q" data-setting-radio="firstClick"><span>Queen</span></label>
+      </span>
+    </div>
+    <label class="set-row"><span class="set-text"><span class="set-name">Direction lock</span><span class="set-desc">Keep a drag to the row or column it starts along</span></span><input type="checkbox" class="switch" data-setting="dirLock"></label>
+    <label class="set-row"><span class="set-text"><span class="set-name">Long-press for a queen</span><span class="set-desc">On touch screens, hold a cell to crown it</span></span><input type="checkbox" class="switch" data-setting="holdQueen"></label>
+
+    <h3 class="set-h">Clock</h3>
+    <label class="set-row"><span class="set-text"><span class="set-name">Show timer</span><span class="set-desc">It keeps counting when hidden</span></span><input type="checkbox" class="switch" data-setting="showTimer"></label>
+    <label class="set-row"><span class="set-text"><span class="set-name">Pause when I look away</span><span class="set-desc">Hide the board when the window loses focus. In a tab that is out of sight the clock stops either way</span></span><input type="checkbox" class="switch" data-setting="autoPause"></label>
+
+    <h3 class="set-h">Appearance</h3>
+    <div class="set-row"><span class="set-text"><span class="set-name">Theme</span></span>
+      <span class="seg" role="radiogroup" aria-label="Theme">
+        <label><input type="radio" name="theme" value="system" data-setting-radio="theme"><span>Auto</span></label>
+        <label><input type="radio" name="theme" value="light" data-setting-radio="theme"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark" data-setting-radio="theme"><span>Dark</span></label>
+      </span>
+    </div>
+    <div class="set-row"><span class="set-text"><span class="set-name">View size</span><span class="set-desc">How big the board is drawn, where the window has room</span></span>
+      <span class="seg" role="radiogroup" aria-label="View size">
+        <label><input type="radio" name="viewSize" value="s" data-setting-radio="viewSize"><span>Small</span></label>
+        <label><input type="radio" name="viewSize" value="m" data-setting-radio="viewSize"><span>Medium</span></label>
+        <label><input type="radio" name="viewSize" value="l" data-setting-radio="viewSize"><span>Large</span></label>
+      </span>
+    </div>
+    <label class="set-row"><span class="set-text"><span class="set-name">Colour-blind-safe colours</span><span class="set-desc">Pick region colours that stay distinct with red-green colour blindness</span></span><input type="checkbox" class="switch" data-setting="cvd"></label>
+    <label class="set-row"><span class="set-text"><span class="set-name">Region letters</span><span class="set-desc">Label every region so colour isn’t the only cue</span></span><input type="checkbox" class="switch" data-setting="letters"></label>
+
+    <h3 class="set-h">Data</h3>
+    <div class="set-row"><span class="set-text"><span class="set-name">Statistics</span><span class="set-desc">Best times and streaks are stored only in this browser</span></span><button class="btn btn-secondary btn-sm" type="button" id="btn-reset-stats">Reset</button></div>
+  </form>
+</dialog>
+
+<!-- Statistics -->
+<dialog class="sheet" id="dlg-stats" aria-labelledby="dlg-stats-title">
+  <form method="dialog" class="sheet-inner">
+    <header class="sheet-head">
+      <h2 id="dlg-stats-title">Statistics</h2>
+      <button class="icon-btn" value="cancel" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="stat-tiles" id="stat-tiles"></div>
+    <h3 class="set-h">Best times</h3>
+    <div class="stat-table-wrap" id="stat-table"></div>
+    <p class="field-hint">A ★ marks a time set without hints or checks.</p>
+  </form>
+</dialog>
+
+<!-- Solved -->
+<dialog class="sheet sheet-narrow sheet-win" id="dlg-win" aria-labelledby="dlg-win-title">
+  <form method="dialog" class="sheet-inner">
+    <button class="icon-btn win-close" value="cancel" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+    <div class="win-mark"><svg viewBox="0 0 24 24"><use href="#i-crown"/></svg></div>
+    <h2 id="dlg-win-title" class="win-title">Solved</h2>
+    <p class="win-sub" id="win-sub">8×8 · Medium</p>
+    <p class="win-time" id="win-time">0:00</p>
+    <ul class="win-badges" id="win-badges"></ul>
+    <dl class="win-stats" id="win-stats"></dl>
+    <div class="win-actions">
+      <button class="btn btn-primary btn-wide" type="button" id="btn-win-next"><svg class="icon"><use href="#i-dice"/></svg><span>Next puzzle</span></button>
+      <div class="win-row">
+        <button class="btn btn-secondary" type="button" id="btn-win-share"><svg class="icon"><use href="#i-share"/></svg><span>Share result</span></button>
+        <button class="btn btn-secondary" type="button" id="btn-win-harder"><span id="win-harder-text">Try harder</span></button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/engine.js"></script>
+<script src="js/palette.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
