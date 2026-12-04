@@ -257,9 +257,10 @@ button {
 
 .board-col {
   min-width: 0;
-  /* Room for the row numbers, which hang to the left of the board. Everything
-     in the column is centred in what is left, so it all stays in line. */
-  padding-left: var(--axis-w, 0px);
+  /* Room for the row numbers, which hang on either side of the board.
+     Everything in the column is centred in what is left, so it all stays in
+     line. */
+  padding: 0 var(--axis-w, 0px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -555,10 +556,11 @@ button {
 
 /* ───────────── board ───────────── */
 
-/* The frame and its labels. Column letters sit in a strip above the frame,
-   row numbers in a gutter to its left. Each strip is a window the size of
-   the board's own window; the run inside it is as long as the board, and the
-   script slides and sizes it to match (syncAxes() in app.js). */
+/* The frame and its labels. Column letters sit in a strip above the frame
+   and in another below it, row numbers in a gutter on either side. Each
+   strip is a window the size of the board's own window; the run inside it is
+   as long as the board, and the script slides and sizes it to match
+   (syncAxes() in app.js). */
 .board-wrap {
   --bw: 3px;
   position: relative;
@@ -584,12 +586,24 @@ button {
   margin: 0 var(--bw);
 }
 
+/* The strip under the frame lies where the frame's shadow falls. Positioned,
+   it is painted after the frame, so the shadow is behind its letters and not
+   over them, and they are the same ink as the ones above. */
+.axis-cols.axis-far {
+  position: relative;
+}
+
 .axis-rows {
   position: absolute;
   right: 100%;
   top: calc(18px + var(--bw));
-  bottom: var(--bw);
+  bottom: calc(18px + var(--bw));
   width: var(--axis-w, 15px);
+}
+
+.axis-rows.axis-far {
+  right: auto;
+  left: 100%;
 }
 
 .axis-run {
@@ -617,9 +631,15 @@ button {
   white-space: nowrap;
 }
 
+/* Row numbers stand against the board, whichever side of it they are on. */
 .axis-rows .axis-run span {
   justify-content: flex-end;
   padding-right: 5px;
+}
+
+.axis-rows.axis-far .axis-run span {
+  justify-content: flex-start;
+  padding: 0 0 0 5px;
 }
 
 .board-frame {

@@ -42,15 +42,18 @@ It is a plain static site. No build step, no server, no dependencies.
 - **Comfortable input.** Click to cycle, drag to cross out a run (or erase
   one), right-click or long-press for a queen, full keyboard play, undo and
   redo, auto ✕ (on to begin with), and a what-if mode for trying an idea.
-- **Lettered columns, numbered rows.** A to Z, then AA, across the top; 1
-  upward down the side. They keep to their cells as a big board zooms and
-  scrolls, and thin out to every second, fifth or tenth where cells are small.
+- **Lettered columns, numbered rows.** A to Z, then AA, across the top and
+  again along the bottom; 1 upward down both sides. They keep to their cells
+  as a big board zooms and scrolls, and thin out to every second, fifth or
+  tenth where cells are small.
 - **A history you can go back through.** Every move is listed by its cells
   ("✕ B6–G6", "♛ C4", "Hint: ✕ 5 cells"). Press a line to take the board
   back to it, or a later one to go forward again. It is saved with the game.
 - **Direction lock.** A drag keeps to the row or the column it sets off
-  along, so a stroke meant for one line cannot stray into the next. It is on
-  to begin with, and one press switches it off.
+  along, so a stroke meant for one line cannot stray into the next. Such a
+  stroke is only set when it is let go: drawn back along its line it gives
+  up the cells it has left, so going too far is put right without lifting
+  the pointer. It is on to begin with, and one press switches it off.
 - **Three view sizes.** Small fits the board and its controls in the window
   together. Medium and Large draw the board a quarter and a half bigger where
   the window is wide enough, and let the page scroll if it has to.

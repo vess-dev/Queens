@@ -484,8 +484,8 @@ function openPage(opt) {
   frame.measure = () => ({ left: origin.x - px(frame, '--bw'), top: origin.y - px(frame, '--bw'), width: px(column, '--board-px'), height: px(column, '--board-px') });
   view.measure = () => ({ left: origin.x, top: origin.y, width: viewSize(), height: viewSize() });
   $('board-canvas').measure = view.measure; // the canvas fills the same window
-  // The frame with its strip of column letters on top.
-  $('board-wrap').measure = () => ({ left: origin.x - px(frame, '--bw'), top: origin.y - px(frame, '--bw') - 18, width: px(column, '--board-px'), height: px(column, '--board-px') + 18 });
+  // The frame with a strip of column letters above it and another below.
+  $('board-wrap').measure = () => ({ left: origin.x - px(frame, '--bw'), top: origin.y - px(frame, '--bw') - 18, width: px(column, '--board-px'), height: px(column, '--board-px') + 36 });
   // The page scrolls as far as a test says there is room for (room.x, room.y),
   // and takes the board with it.
   const room = { x: 0, y: 0 };

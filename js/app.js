@@ -30,7 +30,7 @@
   // board and its controls in the window together; the others let the board
   // outgrow that, and the page scrolls if it has to.
   const VIEW_SCALE = { s: 1, m: 1.25, l: 1.5 };
-  const AXIS_H = 18; // the strip of column letters above the board
+  const AXIS_H = 18; // a strip of column letters: one above the board, one below
   const HISTORY_MAX = 400; // moves remembered
   const HISTORY_SAVED = 4000; // cell changes kept with a saved game
   // Daily puzzles grow through the week, the way daily queens puzzles
@@ -99,8 +99,8 @@
 
   const boardCol = document.querySelector('.board-col');
   const wrapEl = $('board-wrap');
-  const colsRun = $('axis-cols-run');
-  const rowsRun = $('axis-rows-run');
+  const colRuns = [$('axis-cols-run'), $('axis-cols-far-run')]; // column letters: above the board, and below
+  const rowRuns = [$('axis-rows-run'), $('axis-rows-far-run')]; // row numbers: to its left, and to its right
   const frame = $('board-frame');
   const boardEl = $('board');
   const viewEl = $('board-view');
@@ -758,11 +758,11 @@
     const N = game.N;
     const wide = window.matchMedia('(min-width: 920px)').matches;
     const scale = VIEW_SCALE[settings.viewSize] || 1;
-    // Row numbers stand in a gutter to the left of the board, as wide as
-    // the longest of them; column letters in a strip above it.
+    // Row numbers stand in a gutter on either side of the board, as wide as
+    // the longest of them; column letters in a strip above it and one below.
     const axisW = N >= 100 ? 27 : N >= 10 ? 21 : 15;
     boardCol.style.setProperty('--axis-w', axisW + 'px');
-    const colW = boardCol.clientWidth - axisW;
+    const colW = boardCol.clientWidth - 2 * axisW;
     const vh = window.innerHeight;
     const bw = N <= 6 ? 4 : N <= 10 ? 3 : N <= 15 ? 2.5 : 2;
     const least = N > BIG_N ? 2 : 12;
@@ -772,7 +772,7 @@
     // is sized once without it and, if it turns out to be needed, again.
     for (;;) {
       const bar = zooms ? 44 : 0;
-      const tall = wide ? vh - 72 - 52 - 96 - AXIS_H - bar : Math.max(250, vh - 58 - 52 - 86 - AXIS_H - bar);
+      const tall = wide ? vh - 72 - 52 - 96 - 2 * AXIS_H - bar : Math.max(250, vh - 58 - 52 - 86 - 2 * AXIS_H - bar);
       let avail = Math.min(colW, tall * scale);
       avail = Math.max(200, Math.min(avail, (N > BIG_N ? 1000 : 720) * scale));
       fit = Math.max(least, Math.floor((avail - 2 * bw) / N));
@@ -798,8 +798,9 @@
 
   // ───────────────────────── row and column labels ─────────────────────────
   //
-  // Letters run along the top and numbers down the left, one to a cell,
-  // each strip a window onto a run as long as the board. The runs are moved
+  // Letters run along the top and the bottom and numbers down both sides,
+  // one to a cell, so a cell can be read off whichever edge is nearest. Each
+  // strip is a window onto a run as long as the board. The runs are moved
   // and sized to match the board, so the labels stay beside their cells
   // however it is zoomed or scrolled. Where cells are too small for a label
   // each, only every second, fifth or tenth is written.
@@ -809,11 +810,9 @@
 
   function buildAxes() {
     const N = game.N;
-    colsRun.textContent = '';
-    rowsRun.textContent = '';
-    for (let k = 0; k < N; k++) {
-      colsRun.appendChild(el('span'));
-      rowsRun.appendChild(el('span'));
+    for (const run of colRuns.concat(rowRuns)) {
+      run.textContent = '';
+      for (let k = 0; k < N; k++) run.appendChild(el('span'));
     }
     axes.n = N;
     axes.cols = axes.rows = 0; // written out by the first syncAxes
@@ -843,22 +842,30 @@
     const rows = axisStep(cell, size * 1.15);
     if (cols !== axes.cols) {
       axes.cols = cols;
-      const spans = colsRun.children;
-      for (let c = 0; c < N; c++) spans[c].textContent = (c + 1) % cols ? '' : regionName(c);
+      for (const run of colRuns) {
+        const spans = run.children;
+        for (let c = 0; c < N; c++) spans[c].textContent = (c + 1) % cols ? '' : regionName(c);
+      }
     }
     if (rows !== axes.rows) {
       axes.rows = rows;
-      const spans = rowsRun.children;
-      for (let r = 0; r < N; r++) spans[r].textContent = (r + 1) % rows ? '' : String(r + 1);
+      for (const run of rowRuns) {
+        const spans = run.children;
+        for (let r = 0; r < N; r++) spans[r].textContent = (r + 1) % rows ? '' : String(r + 1);
+      }
     }
     if (size !== axes.size) {
       axes.size = size;
       wrapEl.style.setProperty('--axis-fs', size + 'px');
     }
-    colsRun.style.width = cell * N + 'px';
-    rowsRun.style.height = cell * N + 'px';
-    colsRun.style.transform = 'translateX(' + (ox * (1 - k) - viewEl.scrollLeft) + 'px)';
-    rowsRun.style.transform = 'translateY(' + (oy * (1 - k) - viewEl.scrollTop) + 'px)';
+    for (const run of colRuns) {
+      run.style.width = cell * N + 'px';
+      run.style.transform = 'translateX(' + (ox * (1 - k) - viewEl.scrollLeft) + 'px)';
+    }
+    for (const run of rowRuns) {
+      run.style.height = cell * N + 'px';
+      run.style.transform = 'translateY(' + (oy * (1 - k) - viewEl.scrollTop) + 'px)';
+    }
   }
 
   // ───────────────────────── canvas board ─────────────────────────
@@ -1601,6 +1608,14 @@
     game.tent[i] = tent;
   }
 
+  // Put a cell back as it was before the move in progress touched it.
+  function unsetCell(i) {
+    const was = batch && batch.get(i);
+    if (!was) return;
+    game.marks[i] = was[0];
+    game.tent[i] = was[1];
+  }
+
   // tag: what made the move, where that is worth saying in the history
   // ('hint', 'check', 'clear', 'keep', 'discard').
   function commitBatch(tag) {
@@ -1872,10 +1887,7 @@
     if (!drag) return;
     drag = null;
     if (batch) {
-      batch.forEach((before, i) => {
-        game.marks[i] = before[0];
-        game.tent[i] = before[1];
-      });
+      for (const i of Array.from(batch.keys())) unsetCell(i);
       batch = null;
     }
     liveRepaint();
@@ -1949,6 +1961,7 @@
     drag = {
       id: e.pointerId, start: i, last: i, before: before, mode: 'none', pending: -1, moved: false,
       x: e.clientX, y: e.clientY, axis: '', // where it went down, and the line a locked stroke keeps to
+      reach: 0, // how many cells along that line it runs from where it began, either way
       px: e.clientX, py: e.clientY, // where the pointer is now
       frame: 0, at: 0, pull: { x: 0, y: 0 }, rest: { x: 0, y: 0 }, // the board being drawn along under a stroke at the edge
     };
@@ -2046,6 +2059,25 @@
     return r * N + c;
   }
 
+  // A stroke held to a line is the run of cells from the one it began on to
+  // the one the pointer has reached, and none of it is settled until the
+  // pointer is let go. Drawn back, it gives up the cells it has left, which
+  // go back to what they were; it can be taken on out the other way too.
+  function lineTo(i) {
+    const step = drag.axis === 'row' ? 1 : game.N;
+    const to = Math.round((i - drag.start) / step); // whole cells: the loops below count their way to it
+    let k = drag.reach;
+    while (k && (k * to <= 0 || Math.abs(k) > Math.abs(to))) {
+      unsetCell(drag.start + k * step);
+      k -= Math.sign(k);
+    }
+    while (k !== to) {
+      k += Math.sign(to);
+      dragInto(drag.start + k * step);
+    }
+    drag.reach = to;
+  }
+
   function toggleDirLock() {
     settings.dirLock = !settings.dirLock;
     saveSettings();
@@ -2081,24 +2113,28 @@
     };
     const i = settings.dirLock ? lockedCellAt(at) : cellAt(at);
     if (i < 0 || i === drag.last) return;
-    // Visit every cell between the last one and this one, so a fast swipe
-    // doesn't skip any.
-    const N = game.N;
-    let r = (drag.last / N) | 0;
-    let c = drag.last % N;
-    const tr = (i / N) | 0;
-    const tc = i % N;
-    let guard = 0;
-    while ((r !== tr || c !== tc) && guard++ < 64) {
-      const dr = tr - r;
-      const dc = tc - c;
-      if (Math.abs(dr) > Math.abs(dc)) r += Math.sign(dr);
-      else if (Math.abs(dc) > Math.abs(dr)) c += Math.sign(dc);
-      else {
-        r += Math.sign(dr);
-        c += Math.sign(dc);
+    if (settings.dirLock) {
+      lineTo(i);
+    } else {
+      // Free to wander, a stroke marks as it goes. Visit every cell between
+      // the last one and this one, so a fast swipe doesn't skip any.
+      const N = game.N;
+      let r = (drag.last / N) | 0;
+      let c = drag.last % N;
+      const tr = (i / N) | 0;
+      const tc = i % N;
+      let guard = 0;
+      while ((r !== tr || c !== tc) && guard++ < 64) {
+        const dr = tr - r;
+        const dc = tc - c;
+        if (Math.abs(dr) > Math.abs(dc)) r += Math.sign(dr);
+        else if (Math.abs(dc) > Math.abs(dr)) c += Math.sign(dc);
+        else {
+          r += Math.sign(dr);
+          c += Math.sign(dc);
+        }
+        dragInto(r * N + c);
       }
-      dragInto(r * N + c);
     }
     drag.last = i;
     moveCursor(i, false);

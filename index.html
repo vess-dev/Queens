@@ -95,7 +95,7 @@
       </div>
 
       <div class="board-wrap" id="board-wrap">
-      <!-- Column letters and row numbers. They follow the board as it zooms and scrolls. -->
+      <!-- Column letters above the board and below it, row numbers on either side. They follow the board as it zooms and scrolls. -->
       <div class="axis axis-cols" id="axis-cols" aria-hidden="true"><div class="axis-run" id="axis-cols-run"></div></div>
       <div class="axis axis-rows" id="axis-rows" aria-hidden="true"><div class="axis-run" id="axis-rows-run"></div></div>
       <div class="board-frame" id="board-frame">
@@ -128,6 +128,8 @@
         </div>
         <canvas class="fx" id="fx" aria-hidden="true"></canvas>
       </div>
+      <div class="axis axis-rows axis-far" id="axis-rows-far" aria-hidden="true"><div class="axis-run" id="axis-rows-far-run"></div></div>
+      <div class="axis axis-cols axis-far" id="axis-cols-far" aria-hidden="true"><div class="axis-run" id="axis-cols-far-run"></div></div>
       </div>
       <div class="zoombar" id="zoombar" hidden>
         <button class="icon-btn icon-btn-sm" id="btn-zoom-out" type="button" aria-label="Zoom out" title="Zoom out (−)"><svg class="icon"><use href="#i-minus"/></svg></button>
@@ -290,7 +292,7 @@
     <h3 class="help-h">Controls</h3>
     <dl class="keys">
       <div><dt>Click or tap</dt><dd>Cycle a cell: empty → ✕ → queen → empty</dd></div>
-      <div><dt>Drag</dt><dd>Paint ✕ along a row or column. Start on a ✕ to erase instead. Switch direction lock off to paint wherever the pointer goes</dd></div>
+      <div><dt>Drag</dt><dd>Paint ✕ along a row or column. Nothing is set until you let go, so drawing back takes cells off again. Start on a ✕ to erase instead. With direction lock off a drag goes wherever the pointer does, and marks as it goes</dd></div>
       <div><dt>Right-click or long-press</dt><dd>Place or remove a queen directly</dd></div>
       <div><dt><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></dt><dd>Move the cursor</dd></div>
       <div><dt><kbd>Space</kbd></dt><dd>Cycle the cell under the cursor</dd></div>
@@ -318,8 +320,8 @@
     <h3 class="help-h">Good to know</h3>
     <ul class="help-list">
       <li><strong>Auto ✕</strong> crosses out every cell a queen attacks as soon as you place her. It starts out on; purists switch it off.</li>
-      <li><strong>Direction lock</strong> keeps a drag in a straight line: it follows the row or the column you set off along, however the pointer wanders. It starts out on too.</li>
-      <li><strong>History</strong> lists every move by its cell: columns are lettered and rows numbered, so C4 is the third cell of the fourth row. Press a move to take the board back to it, or a later one to go forward again.</li>
+      <li><strong>Direction lock</strong> keeps a drag in a straight line: it follows the row or the column you set off along, however the pointer wanders. The stroke is only set when you let go: go too far, and drawing back gives up the cells you leave. It starts out on too.</li>
+      <li><strong>History</strong> lists every move by its cell: columns are lettered and rows numbered, on every side of the board, so C4 is the third cell of the fourth row. Press a move to take the board back to it, or a later one to go forward again.</li>
       <li><strong>View size</strong>, in Settings, draws the board bigger where the window has room: Small fits the board and its controls on screen together, Medium and Large let the board grow past that.</li>
       <li><strong>What-if</strong> lets you test an idea. Marks you make are drawn hollow, and you can keep them or throw them all away.</li>
       <li><strong>Puzzle codes</strong> hold the size, difficulty and seed. Send one to a friend and you’ll both get the same board.</li>

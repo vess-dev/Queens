@@ -344,12 +344,15 @@ async function phone() {
   await page.ready();
   const g = page.game;
   check(!page.board.classList.contains('is-big'), 'a 20×20 is still an ordinary board');
-  check(page.zoom.fit === 16 && page.zoom.max === 48 && !page.$('zoombar').hidden, 'but on a small screen it may be zoomed');
+  check(page.zoom.fit === 15 && page.zoom.max === 48 && !page.$('zoombar').hidden, 'but on a small screen it may be zoomed');
+  const column = page.doc.querySelector('.board-col');
+  const set = (name) => parseFloat(column.style.getPropertyValue(name));
+  check(set('--axis-w') === 21 && set('--board-px') + 2 * set('--axis-w') <= column.clientWidth, 'and it leaves room for the row numbers on both sides of it');
   page.finger('pointerdown', 1, page.at(3, 3), true);
   page.finger('pointerup', 1, page.at(3, 3));
   check(g.marks[3 * 20 + 3] === 1, 'and is playable without zooming');
   page.$('btn-zoom-in').click();
-  check(page.zoom.cell === 21 && page.view.clientWidth === 320, 'zooming in makes the board bigger than its frame');
+  check(page.zoom.cell === 20 && page.view.clientWidth === 300, 'zooming in makes the board bigger than its frame');
   page.key('h');
   check(page.board.classList.contains('hinting') && page.board.querySelectorAll('.cell.hl-t').length > 0 && page.$('board-canvas').hidden, 'ordinary boards keep their cell-by-cell hint dimming');
   page.key('Escape');
@@ -379,6 +382,14 @@ function frameIsPinned() {
   check(/position:\s*absolute/.test(canvas) && !/sticky/.test(canvas), 'the canvas is laid over the window, not in the flow of the board');
   const at = (text) => html.indexOf(text);
   check(at('id="board-canvas"') > at('class="board-clip"') && at('id="board-canvas"') < at('id="board-view"'), 'and sits outside the view that scrolls');
+  // The labels: letters above the frame and below it, numbers on both sides.
+  const order = ['id="axis-cols"', 'id="axis-rows"', 'id="board-frame"', 'id="axis-rows-far"', 'id="axis-cols-far"'].map(at);
+  check(order.every((v, k) => v > 0 && (!k || v > order[k - 1])), 'the frame has a strip of letters before it on the page and another after it');
+  const far = rule('.axis-rows.axis-far');
+  check(/right:\s*100%/.test(rule('.axis-rows')) && /left:\s*100%/.test(far) && /right:\s*auto/.test(far), 'and numbers hung on its left and on its right');
+  check(/bottom:\s*calc\(18px/.test(rule('.axis-rows')), 'which stop short of the letters underneath');
+  check(/padding:\s*0\s+var\(--axis-w/.test(rule('.board-col')), 'with room kept for them on both sides');
+  check(/position:\s*relative/.test(rule('.axis-cols.axis-far')), 'the letters underneath are painted after the frame, clear of its shadow');
 }
 
 // The daily calendar: today's board, earlier days, boards left half done.
@@ -504,6 +515,10 @@ async function labelsAndHistory() {
   const snapshot = () => Array.from(g.marks).join('');
 
   check(colLabels().join('') === 'ABCDEFGH' && rowLabels().join(',') === '1,2,3,4,5,6,7,8', 'columns are lettered and rows numbered');
+  const below = $('axis-cols-far-run');
+  const right = $('axis-rows-far-run');
+  check(below.children.map((x) => x.textContent).join('') === 'ABCDEFGH' && right.children.map((x) => x.textContent).join(',') === '1,2,3,4,5,6,7,8', 'the letters again under the board, and the numbers again on its right');
+  check(below.style.width === $('axis-cols-run').style.width && right.style.height === $('axis-rows-run').style.height && parseFloat(right.style.height) === page.zoom.fit * N, 'each as long as the board');
   check(C.cellName(0) === 'A1' && C.cellName(3 * N + 2) === 'C4' && C.regionName(26) === 'AA' && C.regionName(27) === 'AB' && C.regionName(52) === 'BA', 'cells are named column then row, and letters run on past Z');
   check(parseFloat($('axis-cols-run').style.width) === page.zoom.fit * N && /translateX\(0px\)/.test($('axis-cols-run').style.transform), 'the letters span the board, a cell each');
   check(/column C,/.test(page.board.querySelectorAll('.cell')[3 * N + 2].getAttribute('aria-label')), 'and a cell is read out by its letter');
@@ -654,16 +669,24 @@ async function labelsZoomed() {
   const rows = page.$('axis-rows-run');
   const shift = (el) => parseFloat(/translate[XY]\((-?[\d.]+)px\)/.exec(el.style.transform)[1]);
   const written = (el) => el.children.map((x) => x.textContent).filter(Boolean);
+  // The letters under the board and the numbers on its right say what the
+  // ones above it and on its left say, and are where they are.
+  const all = (el) => el.children.map((x) => x.textContent).join(',');
+  const twin = (near, far, length) => all(far) === all(near) && far.children.length === 40 && far.style[length] === near.style[length] && far.style.transform === near.style.transform;
+  const twins = () => twin(cols, page.$('axis-cols-far-run'), 'width') && twin(rows, page.$('axis-rows-far-run'), 'height');
   check(cols.children.length === 40 && rows.children.length === 40, 'forty columns and forty rows');
   const step = 40 / written(rows).length;
   check(page.zoom.cell * step >= 10 && written(rows)[0] === String(step) && (step === 1 || written(cols).length < 40), 'where cells are small only every few are labelled: every ' + step + ' at ' + page.zoom.cell + 'px');
+  check(twins(), 'the same few on the far sides of the board');
   page.win.Coronet.zoomTo(40, 0, 0);
   check(written(cols).length === 40 && written(cols)[26] === 'AA' && written(cols)[39] === 'AN' && written(rows)[39] === '40', 'zoomed in, every row and column has its label, past Z too');
   check(parseFloat(cols.style.width) === 40 * 40 && parseFloat(rows.style.height) === 40 * 40, 'the runs are as long as the board');
+  check(twins(), 'on all four sides of it');
   page.view.scrollLeft = 333;
   page.view.scrollTop = 120;
   page.fire(page.view, 'scroll', { bubbles: false });
   check(shift(cols) === -page.view.scrollLeft && shift(rows) === -page.view.scrollTop && page.view.scrollLeft > 0, 'and move with it as it scrolls');
+  check(twins(), 'the ones below and on the right along with the rest');
   // the label over a cell is where the cell is
   const at = page.at(12, 20);
   const labelX = page.origin.x + shift(cols) + 20.5 * 40;
@@ -725,6 +748,7 @@ async function rightButton() {
     const now = page.under(p.clientX - 60 - page.origin.x, p.clientY + 25 - page.origin.y);
     check(close(held.r, now.r, 0.01) && close(held.c, now.c, 0.01), 'with the spot it took hold of still under the pointer');
     check(page.$('axis-cols-run').style.transform === 'translateX(-160px)' && page.$('axis-rows-run').style.transform === 'translateY(-95px)', 'and the letters and numbers going with it');
+    check(page.$('axis-cols-far-run').style.transform === 'translateX(-160px)' && page.$('axis-rows-far-run').style.transform === 'translateY(-95px)', 'on every side');
     check(!menu(), 'the browser’s own menu is kept away meanwhile');
     mouse('pointermove', by(p, -70, 25));
     mouse('pointerup', by(p, -70, 25));
@@ -831,7 +855,9 @@ async function strokeAtTheEdge() {
   await start.ready();
   const code = start.win.Coronet.engine.encode({ N: 20, level: 1, seedHi: 9, seedLo: 320 });
   const N = 20;
-  let page = openPage({ width: 390, height: 780, hash: '#p=' + code, storage: returning });
+  // 412 wide: with row numbers on both sides of it, that is the window in
+  // which a 20×20 is 16 pixels a cell, which the numbers below are built on.
+  let page = openPage({ width: 412, height: 780, hash: '#p=' + code, storage: returning });
   await page.ready();
   let g = page.game;
   let view = page.view;
@@ -943,7 +969,17 @@ async function strokeAtTheEdge() {
   check(await until(() => view.scrollLeft > 110, 3000) && view.scrollTop === 120, 'with the direction lock on, a stroke along a row moves the board along the row only');
   under = Math.floor((372 - page.origin.x + view.scrollLeft) / 30);
   check(row(7) === run(6, under) && marked() === under - 5, 'however far down the pointer has strayed');
-  mouse('pointerup', 372, 452);
+  // Drawn back, it gives up the cells it has left; drawn back to the other
+  // edge, the board comes back with it and the stroke runs out that way.
+  hold = view.scrollLeft;
+  mouse('pointermove', 250, 452);
+  under = Math.floor((250 - page.origin.x + view.scrollLeft) / 30);
+  check(under > 6 && row(7) === run(6, under) && marked() === under - 5 && view.scrollLeft === hold, 'drawn back from the edge, it gives up the cells beyond the pointer, the ones out of sight too');
+  mouse('pointermove', 70, 452);
+  check(await until(() => view.scrollLeft === 0, 5000) && row(7) === run(0, 6) && marked() === 7, 'and drawn to the other edge it brings the board back, and runs out the other way');
+  check(g.undo.length === 0, 'none of it a move until it is let go');
+  mouse('pointerup', 70, 452);
+  check(g.undo.length === 1 && /✕ A8–G8/.test(page.$('history-list').lastElementChild.textContent), 'and then one move, for the cells it ended on');
   page.key('z');
   place();
   mouse('pointerdown', X(6), Y(7));
@@ -958,7 +994,7 @@ async function strokeAtTheEdge() {
   // Where it is the browser window that cuts the board off, the page moves.
   console.log('a stroke at the edge of the window moves the page');
   const large = { 'coronet.settings': JSON.stringify(Object.assign(JSON.parse(returning['coronet.settings']), { viewSize: 'l' })) };
-  page = openPage({ width: 390, height: 400, hash: '#p=' + code, storage: large });
+  page = openPage({ width: 412, height: 400, hash: '#p=' + code, storage: large });
   await page.ready();
   g = page.game;
   view = page.view;
@@ -978,9 +1014,10 @@ async function strokeAtTheEdge() {
   // And back up again.
   page.win.scrollBy(0, 100);
   check(box().top < -40, 'further down the page, it is the top of the board that is cut off');
+  const from = Math.floor((200 - page.origin.y) / 16); // the row under the pointer as it goes down
   mouse('pointerdown', 196, 200);
   mouse('pointermove', 196, 10);
-  check(await until(() => box().top === 8, 5000) && col(8) === run(0, 14), 'and a stroke up to the head of the window brings the page back down, far enough to show the column letters');
+  check(await until(() => box().top === 8, 5000) && from > 10 && col(8) === run(0, from), 'and a stroke up to the head of the window brings the page back down, far enough to show the column letters');
   mouse('pointerup', 196, 10);
   // Zoomed in as well: first the page, then the board in its frame.
   page.win.scrollBy(0, -1000);
@@ -992,6 +1029,132 @@ async function strokeAtTheEdge() {
   mouse('pointermove', 155, 392);
   check(await until(() => view.scrollTop > 70, 6000) && box().bottom === 392 && page.win.scrollY === settled, 'the page moves first, and then the board inside its frame');
   mouse('pointerup', 155, 392);
+}
+
+// With the direction lock on a stroke is not settled until it is let go: it
+// is the run of cells from where it began to where the pointer is, and drawn
+// back it gives up the cells it has left.
+async function drawingBack() {
+  console.log('a stroke held to a line can be drawn back');
+  const locked = { 'coronet.settings': JSON.stringify({ seenHelp: true, autoX: false, dirLock: true, rev: 2 }) };
+  const E = openPage({ storage: returning }).win.Coronet.engine;
+  let page = openPage({ hash: '#p=' + E.encode({ N: 8, level: 1, seedHi: 3, seedLo: 41 }), storage: locked });
+  await page.ready();
+  let g = page.game;
+  let N = g.N;
+  const row = (r) => Array.from({ length: N }, (_, c) => g.marks[r * N + c]).join('');
+  const col = (c) => Array.from({ length: N }, (_, r) => g.marks[r * N + c]).join('');
+  const total = () => g.marks.reduce((n, m) => n + m, 0);
+  const lines = () => page.$('history-list').querySelectorAll('.history-item').map((b) => b.querySelector('.history-text').textContent);
+  const last = () => lines()[lines().length - 1];
+  const shown = (r, c) => page.board.querySelectorAll('.cell')[r * N + c].className;
+
+  page.pointer('pointerdown', 1, 1);
+  page.pointer('pointermove', 1, 6);
+  check(row(1) === '01111110' && / x/.test(shown(1, 6)), 'a stroke shows as it is drawn');
+  check(g.undo.length === 0 && lines().join('|') === 'Start', 'but it is not a move yet');
+  page.pointer('pointermove', 1, 3);
+  check(row(1) === '01110000' && total() === 3 && shown(1, 6) === 'cell', 'drawn back, it gives up the cells it has left');
+  page.pointer('pointermove', 1, 5);
+  check(row(1) === '01111100', 'and takes them again if it goes back out');
+  page.pointer('pointermove', 1, 2);
+  check(g.undo.length === 0, 'still without being a move');
+  page.pointer('pointerup', 1, 2);
+  check(row(1) === '01100000' && total() === 2 && g.undo.length === 1 && last() === '✕ B2–C2', 'let go, it is the cells it covered then, and one move: ' + last());
+  page.key('z');
+  check(total() === 0, 'which undo takes back whole');
+
+  page.pointer('pointerdown', 3, 4);
+  page.pointer('pointermove', 3, 7);
+  page.pointer('pointermove', 3, 1);
+  check(row(3) === '01111000' && total() === 4, 'drawn back past where it began, it runs out the other way instead');
+  page.pointer('pointermove', 5, 4);
+  check(row(3) === '00001000' && total() === 1, 'and back in line with where it began, it is that one cell, however the pointer has strayed');
+  page.pointer('pointerup', 5, 4);
+  check(last() === '✕ E4' && g.undo.length === 1, 'which is what is kept: ' + last());
+  page.key('z');
+
+  page.pointer('pointerdown', 1, 2);
+  page.pointer('pointermove', 6, 2);
+  page.pointer('pointermove', 4, 5);
+  check(col(2) === '01111000' && total() === 4, 'the same down a column');
+  page.pointer('pointermove', 0, 2);
+  check(col(2) === '11000000' && total() === 2, 'and up it');
+  page.pointer('pointerup', 0, 2);
+  check(last() === '✕ C1–C2', 'named by where it ended: ' + last());
+  page.key('z');
+
+  // What was on the board before the stroke is still there after it.
+  page.click(6, 4);
+  page.click(6, 2, { button: 2 });
+  page.pointer('pointerdown', 6, 0);
+  page.pointer('pointermove', 6, 7);
+  check(row(6) === '11211111', 'a stroke passes over a queen and over a cross that is there already');
+  page.pointer('pointermove', 6, 1);
+  check(row(6) === '11201000', 'and drawn back leaves both as they were');
+  page.pointer('pointerup', 6, 1);
+  check(last() === '✕ A7–B7' && g.undo.length === 3, 'only its own cells are the move: ' + last());
+
+  // Rubbing out works the same way round.
+  page.key('r');
+  page.pointer('pointerdown', 0, 0);
+  page.pointer('pointermove', 0, 7);
+  page.pointer('pointerup', 0, 7);
+  page.pointer('pointerdown', 0, 1);
+  page.pointer('pointermove', 0, 6);
+  check(row(0) === '10000001', 'a stroke begun on a cross rubs crosses out');
+  page.pointer('pointermove', 0, 3);
+  check(row(0) === '10001111', 'and drawn back, puts back the ones it has left');
+  page.pointer('pointerup', 0, 3);
+  check(last() === 'Clear B1–D1', 'so that only the rest are cleared: ' + last());
+
+  // Cells an automatic ✕ has ruled out are 0 underneath, and go back to it.
+  page.key('r');
+  page.key('a');
+  page.click(6, 2, { button: 2 });
+  const moves = g.undo.length;
+  check(/ ax/.test(shown(6, 7)), 'with auto ✕ on, a queen rules out its row');
+  page.pointer('pointerdown', 6, 4);
+  page.pointer('pointermove', 6, 7);
+  check(row(6) === '00200111' && / x/.test(shown(6, 7)), 'a stroke over ruled-out cells makes real crosses of them');
+  page.pointer('pointermove', 6, 4);
+  check(row(6) === '00200000' && / ax/.test(shown(6, 7)), 'and drawn all the way back, leaves them ruled out as before');
+  page.pointer('pointerup', 6, 4);
+  check(g.undo.length === moves && total() === 2, 'which is no move at all');
+  page.key('a');
+
+  // In a what-if the marks are provisional ones, and are given up the same.
+  page.key('r');
+  page.key('w');
+  page.pointer('pointerdown', 2, 1);
+  page.pointer('pointermove', 2, 5);
+  check(g.tent[2 * N + 5] === 1 && / tent/.test(shown(2, 5)), 'in a what-if a stroke makes what-if marks');
+  page.pointer('pointermove', 2, 2);
+  page.pointer('pointerup', 2, 2);
+  check(row(2) === '01100000' && g.tent[2 * N + 2] === 1 && [3, 4, 5].every((c) => g.tent[2 * N + c] === 0) && shown(2, 5) === 'cell', 'and drawn back, gives them up without a trace');
+  page.key('w');
+  check(total() === 0, 'the what-if thrown away, the board is empty again');
+
+  // Free of the lock a stroke marks as it goes, and keeps what it has marked.
+  page.key('l');
+  page.pointer('pointerdown', 4, 1);
+  page.pointer('pointermove', 4, 6);
+  page.pointer('pointermove', 4, 3);
+  page.pointer('pointerup', 4, 3);
+  check(row(4) === '01111110', 'with the lock off a stroke still marks as it goes, and drawing back unmarks nothing');
+
+  // A board drawn on a canvas.
+  page = openPage({ hash: '#p=' + E.encode({ N: 24, level: 0, seedHi: 4, seedLo: 24 }), storage: locked });
+  await page.ready();
+  g = page.game;
+  N = g.N;
+  check(page.frame.classList.contains('is-canvas') && page.zoom.cell >= 12, 'a 24×24 is drawn on a canvas, big enough to play as it opens');
+  page.pointer('pointerdown', 2, 3);
+  page.pointer('pointermove', 2, 12);
+  page.pointer('pointermove', 5, 6);
+  check(row(2) === '000111100000000000000000' && total() === 4 && g.undo.length === 0, 'there too a stroke can be drawn back before it is let go');
+  page.pointer('pointerup', 5, 6);
+  check(g.undo.length === 1 && /✕ D3–G3/.test(page.$('history-list').lastElementChild.textContent), 'and is one move when it is');
 }
 
 // What a player starts with: auto ✕ and the direction lock both on.
@@ -1093,6 +1256,7 @@ async function lookingAway() {
   await phone();
   await rightButton();
   await strokeAtTheEdge();
+  await drawingBack();
   await startingOut();
   await lookingAway();
   await labelsAndHistory();
